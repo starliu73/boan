@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F1F4EF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23F1F4EF'/%3E%3Ccircle cx='32' cy='32' r='16' fill='%232F6B5C'/%3E%3C/svg%3E">
+<title>泊岸 · 焦虑缓解工具</title>
+<style>
+  :root{
+    --bg:#F1F4EF;          /* 雾青纸底 */
+    --card:#FFFFFF;
+    --ink:#22332E;         /* 松烟墨 */
+    --ink-soft:#5C6E66;
+    --pine:#2F6B5C;        /* 湖绿 */
+    --pine-deep:#1C463C;
+    --mist:#DCE7DF;
+    --line:#D7E0D6;
+    --amber:#C99A5B;       /* 暖砂 */
+    --alert:#B23A2E;       /* 绛红：仅用于恐慌急救 */
+    --alert-soft:#F6E4E1;
+    --radius:18px;
+    --serif:Georgia,"Songti SC","STSong","SimSun",serif;
+    --sans:system-ui,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.6;min-height:100vh;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{
+    outline:3px solid var(--pine);outline-offset:2px;border-radius:6px;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:0 20px 110px}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 0 6px}
+  .brand{font-family:var(--serif);font-size:22px;letter-spacing:.35em;font-weight:700;color:var(--pine-deep)}
+  .brand small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.28em;color:var(--ink-soft);font-weight:400;margin-top:2px}
+  .home-chip{font-size:12px;color:var(--ink-soft);letter-spacing:.12em}
+
+  /* ---------- 视图切换 ---------- */
+  .view{display:none;animation:fadein .35s ease}
+  .view.active{display:block}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ---------- 首页 ---------- */
+  .hero{padding:26px 0 8px}
+  .hero h1{
+    font-family:var(--serif);font-weight:700;font-size:30px;line-height:1.45;color:var(--ink);
+  }
+  .hero p{color:var(--ink-soft);font-size:14px;margin-top:10px}
+  .stats{display:flex;gap:10px;margin:18px 0 8px}
+  .stat{
+    flex:1;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 14px;
+  }
+  .stat b{display:block;font-family:var(--serif);font-size:24px;color:var(--pine-deep);line-height:1.2}
+  .stat span{font-size:12px;color:var(--ink-soft);letter-spacing:.06em}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .need{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px 16px 16px;text-align:left;display:block;width:100%;
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .need:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(34,51,46,.08)}
+  .need .dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:12px;background:var(--mist)}
+  .need .dot svg{width:18px;height:18px;stroke:var(--pine-deep);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .need b{display:block;font-size:16px;font-weight:600;letter-spacing:.02em}
+  .need span{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:4px;line-height:1.5}
+  .need.panic{background:var(--alert);border-color:var(--alert);color:#fff}
+  .need.panic .dot{background:rgba(255,255,255,.18)}
+  .need.panic .dot svg{stroke:#fff}
+  .need.panic span{color:rgba(255,255,255,.82)}
+  .need.wide{grid-column:1/-1}
+  .footnote{
+    margin-top:26px;padding:14px 16px;background:var(--mist);border-radius:var(--radius);
+    font-size:12.5px;color:var(--ink-soft);line-height:1.7;
+  }
+  .footnote b{color:var(--pine-deep)}
+
+  /* ---------- 工具页通用 ---------- */
+  .toolhead{display:flex;align-items:center;gap:12px;padding:22px 0 4px}
+  .back{
+    width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .back svg{width:16px;height:16px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .toolhead h2{font-family:var(--serif);font-size:24px;letter-spacing:.08em;font-weight:700}
+  .lede{color:var(--ink-soft);font-size:14px;margin:6px 0 20px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--pine);color:#fff;border-radius:999px;
+    padding:13px 26px;font-size:15px;letter-spacing:.06em;font-weight:600;
+    transition:background .15s ease;
+  }
+  .btn:hover{background:var(--pine-deep)}
+  .btn.ghost{background:transparent;color:var(--pine-deep);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--mist)}
+  .btn.full{width:100%}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    border:1px solid var(--line);background:var(--card);border-radius:999px;
+    padding:9px 16px;font-size:14px;color:var(--ink);
+  }
+  .chip[aria-pressed="true"]{background:var(--pine);border-color:var(--pine);color:#fff}
+
+  /* ---------- 呼吸浮球（签名元素） ---------- */
+  .orbzone{display:flex;flex-direction:column;align-items:center;padding:26px 0 8px}
+  .orbstage{position:relative;width:240px;height:240px;display:flex;align-items:center;justify-content:center}
+  .orb{
+    width:150px;height:150px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#A9CFC0 0%,var(--pine) 68%,var(--pine-deep) 100%);
+    transform:scale(.62);
+    transition:transform 1s linear;
+    box-shadow:0 10px 40px rgba(47,107,92,.35);
+  }
+  .ring{
+    position:absolute;inset:0;border-radius:50%;
+    border:1px dashed var(--pine);opacity:.35;
+    animation:spin 24s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .orblabel{
+    position:absolute;font-family:var(--serif);font-size:20px;letter-spacing:.3em;color:#fff;
+    text-indent:.3em;pointer-events:none;
+  }
+  .orbcount{font-size:15px;color:var(--ink-soft);margin-top:16px;min-height:24px;font-variant-numeric:tabular-nums}
+  .orbround{font-size:13px;color:var(--ink-soft);letter-spacing:.15em;min-height:20px}
+  body.reducemotion .orb{transition:transform .2s ease}
+  body.reducemotion .ring{animation:none}
+
+  /* ---------- 恐慌急救 ---------- */
+  .view-panic .toolhead h2{color:var(--alert)}
+  .panicstage{
+    background:linear-gradient(180deg,#2A1512 0%,#1A0D0B 100%);
+    border-radius:22px;padding:30px 22px;color:#F5EAE7;text-align:center;
+  }
+  .panic-big{
+    width:190px;height:190px;border-radius:50%;margin:14px auto 20px;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 35% 30%,#D95F4F 0%,var(--alert) 70%);
+    color:#fff;font-size:19px;font-weight:700;letter-spacing:.1em;line-height:1.5;
+    box-shadow:0 12px 44px rgba(178,58,46,.45);
+    transition:transform .15s ease;
+  }
+  .panic-big:active{transform:scale(.96)}
+  .panic-line{
+    font-family:var(--serif);font-size:21px;line-height:1.7;min-height:110px;
+    display:flex;align-items:center;justify-content:center;
+    transition:opacity .6s ease;
+  }
+  .panic-sub{font-size:13px;color:rgba(245,234,231,.6);letter-spacing:.1em;margin-top:8px}
+  .panic-actions{display:flex;gap:10px;margin-top:22px}
+  .panic-actions .btn{flex:1;background:rgba(255,255,255,.12);color:#F5EAE7}
+  .panic-actions .btn:hover{background:rgba(255,255,255,.22)}
+  .panic-actions .btn.primary{background:var(--alert)}
+  .elapse{font-size:12.5px;color:rgba(245,234,231,.5);margin-top:14px;font-variant-numeric:tabular-nums}
+
+  /* ---------- 着陆练习 ---------- */
+  .stepnum{
+    font-family:var(--serif);font-size:52px;color:var(--mist);
+    -webkit-text-stroke:1.5px var(--pine);line-height:1;
+  }
+  .stepnum b{color:var(--pine);font-size:26px;-webkit-text-stroke:0;font-weight:700;margin-left:6px}
+  .grounder textarea{
+    width:100%;min-height:96px;border:1px solid var(--line);border-radius:12px;
+    padding:12px;font-size:15px;font-family:var(--sans);resize:vertical;background:var(--card);color:var(--ink);
+  }
+  .steps-dots{display:flex;gap:6px;justify-content:center;margin:18px 0 4px}
+  .steps-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .steps-dots i.on{background:var(--pine)}
+
+  /* ---------- 放松 ---------- */
+  .relaxstep h3{font-family:var(--serif);font-size:20px;margin-bottom:6px}
+  .relaxstep p{font-size:14px;color:var(--ink-soft)}
+  .phasebadge{
+    display:inline-block;margin-top:14px;padding:6px 16px;border-radius:999px;
+    font-size:14px;letter-spacing:.1em;font-weight:600;
+  }
+  .phasebadge.tight{background:var(--alert-soft);color:var(--alert)}
+  .phasebadge.loose{background:var(--mist);color:var(--pine-deep)}
+  .bigtimer{font-family:var(--serif);font-size:58px;color:var(--pine-deep);margin-top:10px;font-variant-numeric:tabular-nums}
+  .progress{height:6px;background:var(--mist);border-radius:999px;margin-top:22px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--pine);border-radius:999px;transition:width .5s ease}
+
+  /* ---------- 情绪记录 ---------- */
+  .moods{display:flex;gap:8px;margin:14px 0}
+  .mood{
+    flex:1;border:1px solid var(--line);border-radius:14px;background:var(--card);
+    padding:12px 4px;text-align:center;
+  }
+  .mood .swatch{width:26px;height:26px;border-radius:50%;margin:0 auto 8px;border:2px solid transparent}
+  .mood span{font-size:12.5px;color:var(--ink-soft);letter-spacing:.05em}
+  .mood[aria-pressed="true"]{border-color:var(--pine);background:var(--mist)}
+  .mood[aria-pressed="true"] span{color:var(--pine-deep);font-weight:600}
+  .tagrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .notefield{
+    width:100%;min-height:70px;margin-top:14px;border:1px solid var(--line);border-radius:12px;
+    padding:10px 12px;font-size:14px;font-family:var(--sans);resize:vertical;background:var(--card);color:var(--ink);
+  }
+  .chart{display:flex;align-items:flex-end;gap:6px;height:110px;padding:8px 2px 0}
+  .chart .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+  .chart .bar i{width:100%;max-width:22px;border-radius:4px 4px 0 0;background:var(--pine);opacity:.85}
+  .chart .bar em{font-style:normal;font-size:10px;color:var(--ink-soft);white-space:nowrap}
+  .chart .bar.empty i{background:var(--mist);opacity:1;height:4px}
+  .history{margin-top:16px}
+  .hitem{display:flex;align-items:flex-start;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line)}
+  .hitem:last-child{border-bottom:none}
+  .hitem .swatch{width:14px;height:14px;border-radius:50%;margin-top:6px;flex-shrink:0}
+  .hitem .txt{font-size:14px}
+  .hitem .txt small{display:block;color:var(--ink-soft);font-size:12px;margin-top:2px}
+  .empty-tip{color:var(--ink-soft);font-size:13.5px;text-align:center;padding:20px 0}
+
+  /* ---------- 夜间助眠 ---------- */
+  .night{
+    position:relative;border-radius:22px;overflow:hidden;
+    background:linear-gradient(180deg,#101C1A 0%,#0A1211 100%);
+    color:#D8E4DE;padding:34px 24px;text-align:center;
+  }
+  .night .orb{
+    background:radial-gradient(circle at 35% 30%,#5E7F76 0%,#33534A 68%,#1E332D 100%);
+    box-shadow:0 10px 50px rgba(120,170,155,.18);
+  }
+  .night h3{font-family:var(--serif);font-size:20px;letter-spacing:.2em;font-weight:400;color:#D8E4DE}
+  .night .whisper{font-size:14px;color:rgba(216,228,222,.55);margin-top:10px;min-height:44px;line-height:1.8}
+  .night .btn{background:rgba(216,228,222,.14);color:#D8E4DE;margin-top:20px}
+  .night .btn:hover{background:rgba(216,228,222,.26)}
+
+  /* ---------- 底栏 ---------- */
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:50;
+    background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .tabbar .in{max-width:520px;margin:0 auto;display:flex}
+  .tab{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:8px 0;border-radius:12px;font-size:11.5px;color:var(--ink-soft);letter-spacing:.08em;
+  }
+  .tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tab[aria-current="true"]{color:var(--pine-deep);font-weight:600}
+  .tab .sos{
+    width:44px;height:44px;border-radius:50%;margin-top:-20px;
+    background:var(--alert);display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px rgba(178,58,46,.4);
+  }
+  .tab .sos svg{stroke:#fff;width:22px;height:22px}
+
+  /* ---------- 完成 ---------- */
+  .done-card{text-align:center;padding:34px 20px}
+  .done-card .mark{
+    width:64px;height:64px;border-radius:50%;background:var(--mist);margin:0 auto 18px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .done-card .mark svg{width:30px;height:30px;stroke:var(--pine);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .done-card h3{font-family:var(--serif);font-size:22px;margin-bottom:8px}
+  .done-card p{color:var(--ink-soft);font-size:14px}
+
+  @media (max-width:420px){
+    .hero h1{font-size:26px}
+    .grid{gap:10px}
+    .need{padding:15px 14px 13px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .view{animation:none}
+    .ring{animation:none}
+    .orb{transition:transform .2s ease}
+    .need:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ======= 首页 ======= -->
+  <section class="view active" id="view-home" aria-label="首页">
+    <div class="topbar">
+      <div class="brand">泊岸<small>把心靠岸</small></div>
+      <div class="home-chip" id="todayChip"></div>
+    </div>
+
+    <div class="hero">
+      <h1>现在，<br>什么在困扰你？</h1>
+      <p>选一件最接近的事，马上开始。所有工具都可以直接使用，不需要注册。</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="statStreak">0</b><span>连续记录（天）</span></div>
+      <div class="stat"><b id="statBreath">0</b><span>呼吸练习（次）</span></div>
+      <div class="stat"><b id="statMood">0</b><span>情绪记录（条）</span></div>
+    </div>
+
+    <div class="grid">
+      <button class="need panic wide" data-go="panic">
+        <span class="dot"><svg viewBox="0 0 24 24"><path d="M12 5v8M12 17h.01"/></svg></span>
+        <b>停止惊恐发作</b>
+        <span>心跳很快、喘不上气、觉得失控——点这里，一步步陪你撑过去。</span>
+      </button>
+
+      <button class="need" data-go="breath">
+        <span class="dot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span>
+        <b>呼吸练习</b>
+        <span>4-7-8、方块呼吸、平衡呼吸，跟着圆球一起做。</span>
+      </button>
+
+      <button class="need" data-go="relax">
+        <span class="dot"><svg viewBox="0 0 24 24"><path d="M4 12h4l2-5 3 10 2-5h5"/></svg></span>
+        <b>放松身体</b>
+        <span>从头到脚逐组「绷紧—松开」，把藏在肌肉里的紧张放掉。</span>
+      </button>
+
+      <button class="need" data-go="mood">
+        <span class="dot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01M8.5 15.5c2 1.5 5 1.5 7 0"/></svg></span>
+        <b>情绪记录</b>
+        <span>一句话记下今天的状态，慢慢看清自己的起伏规律。</span>
+      </button>
+
+      <button class="need" data-go="sleep">
+        <span class="dot"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></span>
+        <b>改善睡眠</b>
+        <span>熄灯后打开：慢呼吸加低光界面，帮身体沉下来。</span>
+      </button>
+
+      <button class="need wide" data-go="ground">
+        <span class="dot"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></span>
+        <b>安心着陆 · 5-4-3-2-1</b>
+        <span>思绪飘走、越想越乱时，用五感把注意力拉回此刻。</span>
+      </button>
+    </div>
+
+    <div class="footnote">
+      <b>泊岸是自助放松工具，不能替代专业诊断与治疗。</b><br>
+      如果你正在伤害自己或有这样的念头，请立即联系身边的人，或拨打全国心理援助热线 <b>12356</b>。你的所有记录只保存在这台设备的浏览器里，不会上传。
+    </div>
+  </section>
+
+  <!-- ======= 恐慌急救 ======= -->
+  <section class="view view-panic" id="view-panic" aria-label="停止惊恐发作">
+    <div class="toolhead">
+      <button class="back" data-go="home" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2>停止惊恐发作</h2>
+    </div>
+
+    <div id="panicIntro">
+      <p class="lede">恐慌发作很吓人，但它本身没有危险，通常在几分钟到半小时内自行过去。准备好以后，按下红色按钮，我会陪你完成「安抚 + 呼吸」。</p>
+      <div class="panicstage">
+        <button class="panic-big" id="panicStart">我正在<br>恐慌发作</button>
+        <p class="panic-sub">按下后立即开始引导 · 全程约 3 分钟</p>
+      </div>
+    </div>
+
+    <div id="panicActive" hidden>
+      <div class="panicstage">
+        <div class="panic-line" id="panicLine"></div>
+        <div class="orbstage" style="width:190px;height:190px;margin:6px auto 0">
+          <div class="ring" style="inset:-6px;border-color:rgba(245,234,231,.3)"></div>
+          <div class="orb" id="panicOrb" style="width:110px;height:110px"></div>
+          <div class="orblabel" id="panicOrbLabel" style="font-size:14px"></div>
+        </div>
+        <div class="orbcount" id="panicCount" style="color:rgba(245,234,231,.7)"></div>
+        <p class="panic-sub">跟着提示呼吸：吸 4 秒 · 稍停 2 秒 · 呼 6 秒</p>
+        <div class="panic-actions">
+          <button class="btn" id="panicGroundBtn">换成着陆练习</button>
+          <button class="btn primary" id="panicDone">我缓过来了</button>
+        </div>
+        <div class="elapse" id="panicElapsed">00:00</div>
+      </div>
+      <p class="lede" style="margin-top:18px">如果胸痛、麻木或症状远超以往，请立刻联系身边的人或拨打 120。这不是软弱，是负责。</p>
+    </div>
+  </section>
+
+  <!-- ======= 呼吸练习 ======= -->
+  <section class="view" id="view-breath" aria-label="呼吸练习">
+    <div class="toolhead">
+      <button class="back" data-go="home" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2>呼吸练习</h2>
+    </div>
+    <p class="lede">选一个节奏，跟着浮球缩放走：球变大时吸气，变小时呼气，停住时保持。</p>
+
+    <div class="panel">
+      <p style="font-size:13px;color:var(--ink-soft);letter-spacing:.1em;margin-bottom:10px">节奏</p>
+      <div class="chips" id="patternChips">
+        <button class="chip" data-pattern="calm" aria-pressed="true">平衡呼吸 5-5</button>
+        <button class="chip" data-pattern="box" aria-pressed="false">方块呼吸 4-4-4-4</button>
+        <button class="chip" data-pattern="478" aria-pressed="false">4-7-8 助眠呼吸</button>
+        <button class="chip" data-pattern="sos" aria-pressed="false">紧急平复 4-2-6</button>
+      </div>
+      <p style="font-size:13px;color:var(--ink-soft);letter-spacing:.1em;margin:16px 0 10px">时长</p>
+      <div class="chips" id="durChips">
+        <button class="chip" data-min="1" aria-pressed="false">1 分钟</button>
+        <button class="chip" data-min="3" aria-pressed="true">3 分钟</button>
+        <button class="chip" data-min="5" aria-pressed="false">5 分钟</button>
+      </div>
+    </div>
+
+    <div class="orbzone">
+      <div class="orbstage">
+        <div class="ring"></div>
+        <div class="orb" id="breathOrb"></div>
+        <div class="orblabel" id="breathLabel"></div>
+      </div>
+      <div class="orbcount" id="breathCount">准备好了就开始</div>
+      <div class="orbround" id="breathRound"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn full" id="breathStart">开始</button>
+      <button class="btn ghost full" id="breathStop" hidden>结束</button>
+    </div>
+  </section>
+
+  <!-- ======= 放松身体 ======= -->
+  <section class="view" id="view-relax" aria-label="放松身体">
+    <div class="toolhead">
+      <button class="back" data-go="home" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2>放松身体</h2>
+    </div>
+    <p class="lede">渐进式肌肉放松：每组先绷紧约 8 秒，再突然松开约 20 秒，感受松与紧的差别。找个不被打扰的姿势坐下或躺下。</p>
+
+    <div id="relaxIntro">
+      <div class="panel" style="text-align:center;padding:30px 18px">
+        <p id="relaxIntroText" style="font-family:var(--serif);font-size:20px;line-height:1.8">全身 8 组<br>大约 4 分钟</p>
+        <button class="btn full" style="margin-top:20px" id="relaxStart">开始放松</button>
+      </div>
+    </div>
+
+    <div id="relaxActive" hidden>
+      <div class="panel relaxstep">
+        <div class="stepnum" id="relaxStepNo">1<b>/ 8</b></div>
+        <h3 id="relaxTitle"></h3>
+        <p id="relaxDesc"></p>
+        <span class="phasebadge tight" id="relaxPhase">绷紧</span>
+        <div class="bigtimer" id="relaxTimer">8</div>
+        <div class="progress"><i id="relaxProgress" style="width:0%"></i></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn ghost full" id="relaxSkip">跳过这组</button>
+        <button class="btn ghost full" id="relaxQuit">结束</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======= 安心着陆 ======= -->
+  <section class="view" id="view-ground" aria-label="安心着陆">
+    <div class="toolhead">
+      <button class="back" data-go="home" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2>安心着陆</h2>
+    </div>
+    <p class="lede">5-4-3-2-1 感官练习。不赶时间，能写几个就写几个——重点是注意力回到此刻的身体和房间。</p>
+    <div class="panel grounder">
+      <div class="stepnum" id="groundStepNo">5<b>样看到的</b></div>
+      <p style="font-size:14px;color:var(--ink-soft);margin-top:8px" id="groundHint"></p>
+      <textarea id="groundInput" placeholder="想到什么写什么，比如：窗台上有一盆绿萝……"></textarea>
+      <div class="steps-dots" id="groundDots"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+      <button class="btn full" id="groundNext" style="margin-top:14px">下一步</button>
+      <button class="btn ghost full" id="groundBreath" style="margin-top:10px" hidden>接着做一组呼吸</button>
+    </div>
+  </section>
+
+  <!-- ======= 情绪记录 ======= -->
+  <section class="view" id="view-mood" aria-label="情绪记录">
+    <div class="toolhead">
+      <button class="back" data-go="home" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2>情绪记录</h2>
+    </div>
+    <p class="lede">记录本身就有安放的作用。数据只存在这台设备的浏览器里。</p>
+
+    <div class="panel">
+      <p style="font-size:13px;color:var(--ink-soft);letter-spacing:.1em">现在的状态更接近哪一种？</p>
+      <div class="moods" id="moodBtns">
+        <button class="mood" data-level="5"><span class="swatch" style="background:#7FB99B"></span><span>舒畅</span></button>
+        <button class="mood" data-level="4"><span class="swatch" style="background:#A9CFC0"></span><span>平稳</span></button>
+        <button class="mood" data-level="3"><span class="swatch" style="background:#C9CBB6"></span><span>低落</span></button>
+        <button class="mood" data-level="2"><span class="swatch" style="background:#DBB48C"></span><span>烦乱</span></button>
+        <button class="mood" data-level="1"><span class="swatch" style="background:#C97B6D"></span><span>惊慌</span></button>
+      </div>
+      <p style="font-size:13px;color:var(--ink-soft);letter-spacing:.1em">和什么有关？（可多选）</p>
+      <div class="tagrow" id="moodTags">
+        <button class="chip" data-tag="工作">工作</button>
+        <button class="chip" data-tag="人际">人际</button>
+        <button class="chip" data-tag="身体">身体</button>
+        <button class="chip" data-tag="睡眠">睡眠</button>
+        <button class="chip" data-tag="钱">钱</button>
+        <button class="chip" data-tag="说不上来">说不上来</button>
+      </div>
+      <textarea class="notefield" id="moodNote" placeholder="想多说两句就写在这里（可以不写）"></textarea>
+      <button class="btn full" id="moodSave" style="margin-top:14px">存下这条记录</button>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <p style="font-size:13px;color:var(--ink-soft);letter-spacing:.1em;margin-bottom:6px">最近 14 天</p>
+      <div class="chart" id="moodChart"></div>
+    </div>
+
+    <div class="panel history" id="moodHistory"></div>
+  </section>
+
+  <!-- ======= 夜间助眠 ======= -->
+  <section class="view" id="view-sleep" aria-label="改善睡眠">
+    <div class="toolhead">
+      <button class="back" data-go="home" aria-label="返回首页"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2>改善睡眠</h2>
+    </div>
+    <p class="lede">4-7-8 呼吸 + 低光界面。把手机屏幕调到最暗，放在不刺眼的位置，闭上眼睛听提示就行。</p>
+
+    <div class="night">
+      <h3 id="sleepTitle">呼气时，让身体沉进床垫</h3>
+      <div class="orbstage" style="width:200px;height:200px;margin:18px auto 0">
+        <div class="ring" style="border-color:rgba(216,228,222,.18)"></div>
+        <div class="orb" id="sleepOrb" style="width:120px;height:120px"></div>
+        <div class="orblabel" id="sleepLabel" style="color:#D8E4DE"></div>
+      </div>
+      <div class="orbcount" id="sleepCount" style="color:rgba(216,228,222,.6)"></div>
+      <div class="whisper" id="sleepWhisper"></div>
+      <div class="chips" id="sleepDur" style="justify-content:center;margin-bottom:6px">
+        <button class="chip" data-min="5" aria-pressed="true">5 分钟</button>
+        <button class="chip" data-min="10" aria-pressed="false">10 分钟</button>
+        <button class="chip" data-min="15" aria-pressed="false">15 分钟</button>
+      </div>
+      <button class="btn" id="sleepStart">开始助眠呼吸</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ======= 底栏 ======= -->
+<nav class="tabbar" aria-label="主导航">
+  <div class="in">
+    <button class="tab" data-go="home" aria-current="true"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg>首页</button>
+    <button class="tab" data-go="breath"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>呼吸</button>
+    <button class="tab" data-go="panic" aria-label="恐慌急救"><span class="sos"><svg viewBox="0 0 24 24"><path d="M12 5v8M12 17h.01"/></svg></span>急救</button>
+    <button class="tab" data-go="mood"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01M8.5 15.5c2 1.5 5 1.5 7 0"/></svg>情绪</button>
+    <button class="tab" data-go="sleep"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>夜间</button>
+  </div>
+</nav>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= 存储 ================= */
+  var LS = {
+    get: function(k, d){ try{ var v = localStorage.getItem('boan_'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+    set: function(k, v){ try{ localStorage.setItem('boan_'+k, JSON.stringify(v)); }catch(e){} }
+  };
+
+  /* ================= 视图切换 ================= */
+  var timers = [];   // 所有活动计时器句柄
+  function clearTimers(){
+    timers.forEach(function(id){ clearInterval(id); });
+    timers = [];
+  }
+  function every(fn, ms){ var id = setInterval(fn, ms); timers.push(id); return id; }
+
+  var views = ['home','panic','breath','relax','ground','mood','sleep'];
+  var tabMap = {home:'home', breath:'breath', panic:'panic', mood:'mood', sleep:'sleep',
+                relax:'home', ground:'home'};
+  function showView(name){
+    clearTimers();
+    views.forEach(function(v){
+      document.getElementById('view-'+v).classList.toggle('active', v===name);
+    });
+    var cur = tabMap[name] || 'home';
+    document.querySelectorAll('.tabbar .tab').forEach(function(t){
+      t.setAttribute('aria-current', t.dataset.go===cur ? 'true' : 'false');
+    });
+    if(name==='breath') breathReset();
+    if(name==='relax') relaxReset();
+    if(name==='ground') groundReset();
+    window.scrollTo(0,0);
+  }
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('[data-go]');
+    if(el){ showView(el.dataset.go); }
+  });
+
+  /* ================= 首页 ================= */
+  var today = new Date();
+  var week = ['日','一','二','三','四','五','六'];
+  document.getElementById('todayChip').textContent =
+    (today.getMonth()+1) + ' 月 ' + today.getDate() + ' 日 · 周' + week[today.getDay()];
+
+  function dayKey(d){ 
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  function refreshStats(){
+    var moods = LS.get('moods', []);
+    var sessions = LS.get('breathSessions', []);
+    // 连续记录：从今天/昨天往回数有记录的天数
+    var days = {};
+    moods.forEach(function(m){ days[m.date] = true; });
+    var streak = 0, d = new Date();
+    if(!days[dayKey(d)]) d.setDate(d.getDate()-1);
+    while(days[dayKey(d)]){ streak++; d.setDate(d.getDate()-1); }
+    document.getElementById('statStreak').textContent = streak;
+    document.getElementById('statBreath').textContent = sessions.length;
+    document.getElementById('statMood').textContent = moods.length;
+  }
+  refreshStats();
+
+  /* ================= 呼吸引擎（签名元素） ================= */
+  var PATTERNS = {
+    calm: { name:'平衡呼吸', phases:[ {t:'吸气',s:5,to:1}, {t:'呼气',s:5,to:.62} ] },
+    box:  { name:'方块呼吸', phases:[ {t:'吸气',s:4,to:1}, {t:'屏息',s:4,hold:true}, {t:'呼气',s:4,to:.62}, {t:'屏息',s:4,hold:true} ] },
+    '478':{ name:'4-7-8', phases:[ {t:'吸气',s:4,to:1}, {t:'屏息',s:7,hold:true}, {t:'呼气',s:8,to:.62} ] },
+    sos:  { name:'紧急平复', phases:[ {t:'吸气',s:4,to:1}, {t:'稍停',s:2,hold:true}, {t:'呼气',s:6,to:.62} ] }
+  };
+
+  function runBreath(opt){
+    // opt: {orb,label,count,round,pattern,minutes,onDone,onTick}
+    clearTimers();
+    var p = PATTERNS[opt.pattern];
+    var totalMs = opt.minutes * 60 * 1000;
+    var startAt = Date.now();
+    var orb = opt.orb, label = opt.label;
+    orb.style.transform = 'scale(.62)';
+    var phaseIdx = 0, curTimer = null;
+    function setPhase(){
+      if(curTimer){ clearInterval(curTimer); }
+      var ph = p.phases[phaseIdx % p.phases.length];
+      label.textContent = ph.t;
+      orb.style.transitionDuration = ph.s + 's';
+      if(!ph.hold){ orb.style.transform = 'scale(' + ph.to + ')'; }
+      var phEnd = Date.now() + ph.s*1000;
+      curTimer = every(function(){
+        var left = Math.ceil((phEnd - Date.now())/1000);
+        opt.count.textContent = left > 0 ? left : '';
+        opt.onTick && opt.onTick(totalMs - (Date.now()-startAt));
+        if(Date.now() >= phEnd){ phaseIdx++; setPhase(); }
+      }, 200);
+    }
+    opt.round.textContent = p.name + ' · 第 1 轮';
+    setPhase();
+    // 总时长结束
+    var endCheck = every(function(){
+      if(Date.now() - startAt >= totalMs){
+        clearTimers();
+        orb.style.transform = 'scale(.62)';
+        label.textContent = '';
+        opt.count.textContent = '';
+        opt.round.textContent = '';
+        opt.onDone && opt.onDone();
+      }
+    }, 1000);
+  }
+
+  /* ================= 呼吸练习页 ================= */
+  var breathPattern = 'calm', breathMin = 3, breathRunning = false;
+  document.querySelectorAll('#patternChips .chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      document.querySelectorAll('#patternChips .chip').forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+      c.setAttribute('aria-pressed','true');
+      breathPattern = c.dataset.pattern;
+    });
+  });
+  document.querySelectorAll('#durChips .chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      document.querySelectorAll('#durChips .chip').forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+      c.setAttribute('aria-pressed','true');
+      breathMin = parseInt(c.dataset.min, 10);
+    });
+  });
+  document.getElementById('breathStart').addEventListener('click', function(){
+    breathRunning = true;
+    this.hidden = true;
+    document.getElementById('breathStop').hidden = false;
+    runBreath({
+      orb: document.getElementById('breathOrb'),
+      label: document.getElementById('breathLabel'),
+      count: document.getElementById('breathCount'),
+      round: document.getElementById('breathRound'),
+      pattern: breathPattern, minutes: breathMin,
+      onTick: function(){},
+      onDone: function(){
+        breathRunning = false;
+        var s = LS.get('breathSessions', []); s.push({date: dayKey(new Date()), ts: Date.now()});
+        LS.set('breathSessions', s); refreshStats();
+        showBreathDone();
+      }
+    });
+  });
+  function breathReset(){
+    breathRunning = false;
+    document.getElementById('breathStart').hidden = false;
+    document.getElementById('breathStop').hidden = true;
+    document.getElementById('breathCount').textContent = '准备好了就开始';
+    document.getElementById('breathRound').textContent = '';
+    document.getElementById('breathLabel').textContent = '';
+    document.getElementById('breathOrb').style.transform = 'scale(.62)';
+  }
+  function showBreathDone(){
+    document.getElementById('breathCount').textContent = '做完了。留意一下肩膀，是不是松了一点？';
+    document.getElementById('breathStart').hidden = false;
+    document.getElementById('breathStop').hidden = true;
+    breathRunning = false;
+  }
+  document.getElementById('breathStop').addEventListener('click', function(){
+    clearTimers(); breathReset();
+  });
+
+  /* ================= 恐慌急救 ================= */
+  var PANIC_LINES = [
+    '这是一次恐慌发作。它非常吓人，但它没有危险。',
+    '惊慌的感觉会在几分钟内到达顶点，然后退潮。你只需要撑过这一阵。',
+    '你现在是安全的。身体只是在拉响假警报。',
+    '把注意力交给我：跟着圆球，吸气 4 秒，呼气 6 秒。',
+    '呼气比吸气长，心跳就会慢慢降下来。做对了。',
+    '手脚发麻、头晕都是过度换气的正常反应，呼气放慢它就会缓解。',
+    '你以前也撑过来过。这一次也一样。',
+    '继续。吸 4 秒，停 2 秒，呼 6 秒。你做得很好。',
+    '想想一件很小、很具体的事：今天的晚饭、窗外的天气。',
+    '潮水正在退去。每多呼出一口气，你就离岸边更近一步。'
+  ];
+  document.getElementById('panicStart').addEventListener('click', function(){
+    document.getElementById('panicIntro').hidden = true;
+    document.getElementById('panicActive').hidden = false;
+    window.scrollTo(0,0);
+    startPanic();
+  });
+
+  function startPanic(){
+    clearTimers();
+    var t0 = Date.now();
+    // 安抚语轮播
+    var li = 0;
+    var lineEl = document.getElementById('panicLine');
+    lineEl.textContent = PANIC_LINES[0];
+    every(function(){
+      li = (li + 1) % PANIC_LINES.length;
+      lineEl.style.opacity = 0;
+      setTimeout(function(){ lineEl.textContent = PANIC_LINES[li]; lineEl.style.opacity = 1; }, 600);
+    }, 9000);
+    // 呼吸引导（不自动结束）
+    (function(){
+      var p = PATTERNS.sos, orb = document.getElementById('panicOrb'),
+          label = document.getElementById('panicOrbLabel'),
+          count = document.getElementById('panicCount');
+      orb.style.transform = 'scale(.62)';
+      var pi = 0, curTimer = null;
+      function setP(){
+        if(curTimer){ clearInterval(curTimer); }
+        var ph = p.phases[pi % p.phases.length];
+        label.textContent = ph.t;
+        orb.style.transitionDuration = ph.s + 's';
+        if(!ph.hold) orb.style.transform = 'scale(' + ph.to + ')';
+        var end = Date.now() + ph.s*1000;
+        curTimer = every(function(){
+          count.textContent = Math.max(0, Math.ceil((end - Date.now())/1000)) || '';
+          if(Date.now() >= end){ pi++; setP(); }
+        }, 200);
+      }
+      setP();
+    })();
+    // 计时
+    every(function(){
+      var s = Math.floor((Date.now()-t0)/1000);
+      document.getElementById('panicElapsed').textContent =
+        String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+    }, 1000);
+  }
+
+  document.getElementById('panicDone').addEventListener('click', function(){
+    clearTimers();
+    document.getElementById('panicIntro').hidden = false;
+    document.getElementById('panicActive').hidden = true;
+    showView('mood');
+    document.getElementById('moodNote').value = '刚经历一次恐慌发作，用了急救引导缓过来。';
+    setMoodLevel(1);
+  });
+  document.getElementById('panicGroundBtn').addEventListener('click', function(){
+    showView('ground'); groundReset();
+  });
+
+  /* ================= 安心着陆 5-4-3-2-1 ================= */
+  var GROUND_STEPS = [
+    {n:5, t:'样看到的',  h:'环顾四周，说出 5 样你看到的东西。颜色、形状、位置，越具体越好。'},
+    {n:4, t:'样摸到的',  h:'4 样你能碰到的东西：衣服的布料、椅子的边缘、脚踩着的地面。'},
+    {n:3, t:'种听到的',  h:'3 种此刻的声音：远处的车、空调的风声、自己的呼吸。'},
+    {n:2, t:'样闻到的',  h:'2 样气味。闻不到就回忆两个你喜欢的味道。'},
+    {n:1, t:'样尝到的',  h:'1 种嘴里的味道，或者喝一口水，专心感觉它。'}
+  ];
+  var gIdx = 0, gDone = false;
+  function groundReset(){
+    gIdx = 0; gDone = false;
+    document.getElementById('groundInput').hidden = false;
+    document.getElementById('groundBreath').hidden = true;
+    renderGround();
+  }
+  function renderGround(){
+    var s = GROUND_STEPS[gIdx];
+    document.getElementById('groundStepNo').innerHTML = s.n + '<b>' + s.t + '</b>';
+    document.getElementById('groundHint').textContent = s.h;
+    document.getElementById('groundInput').value = '';
+    document.querySelectorAll('#groundDots i').forEach(function(d,i){
+      d.classList.toggle('on', i<=gIdx);
+    });
+    document.getElementById('groundNext').textContent = gIdx === GROUND_STEPS.length-1 ? '完成' : '下一步';
+  }
+  document.getElementById('groundNext').addEventListener('click', function(){
+    if(gIdx < GROUND_STEPS.length-1){ gIdx++; renderGround(); }
+    else{
+      gDone = true;
+      document.getElementById('groundStepNo').innerHTML = '好<b>回到此刻了</b>';
+      document.getElementById('groundHint').textContent = '五感都过了一遍。如果还想再稳一点，可以接着做一组呼吸练习。';
+      document.getElementById('groundInput').hidden = true;
+      document.getElementById('groundBreath').hidden = false;
+      this.hidden = true;
+    }
+  });
+  document.getElementById('groundBreath').addEventListener('click', function(){
+    showView('breath');
+  });
+
+  /* ================= 渐进式肌肉放松 ================= */
+  var RELAX_STEPS = [
+    {t:'双手', d:'两只手慢慢握成拳头，像攥住什么珍贵的东西。', tight:8, loose:20},
+    {t:'手臂', d:'弯曲手肘，把整条手臂的肌肉绷紧，感受上臂和小臂的用力。', tight:8, loose:20},
+    {t:'肩膀', d:'把双肩耸起来顶向耳朵，坚持住，感受肩膀的紧。', tight:8, loose:20},
+    {t:'面部', d:'皱起眉头、咬紧牙关、挤闭双眼，整张脸用力皱成一团。', tight:8, loose:20},
+    {t:'胸背', d:'深吸一口气憋住，同时挺胸、把两侧肩胛骨向后夹紧。', tight:8, loose:20},
+    {t:'腹部', d:'收紧肚子，像有人要轻碰你的腹部，你提前绷住防备。', tight:8, loose:20},
+    {t:'双腿', d:'伸直双腿、绷直脚背，大腿和小腿一起用力。', tight:8, loose:20},
+    {t:'双脚', d:'脚趾用力蜷缩，抓紧鞋底或床单。', tight:8, loose:20}
+  ];
+  var rIdx = 0, rPhase = 'tight', rLeft = 0;
+  function relaxReset(){
+    rIdx = 0;
+    document.getElementById('relaxIntro').hidden = false;
+    document.getElementById('relaxActive').hidden = true;
+    document.getElementById('relaxIntroText').innerHTML = '全身 8 组<br>大约 4 分钟';
+    document.getElementById('relaxStart').textContent = '开始放松';
+  }
+  function renderRelaxStep(){
+    var s = RELAX_STEPS[rIdx];
+    document.getElementById('relaxStepNo').innerHTML = (rIdx+1) + '<b>/ ' + RELAX_STEPS.length + '</b>';
+    document.getElementById('relaxTitle').textContent = s.t;
+    document.getElementById('relaxDesc').textContent = s.d;
+    setRelaxPhase('tight');
+  }
+  function setRelaxPhase(ph){
+    rPhase = ph;
+    var s = RELAX_STEPS[rIdx];
+    var badge = document.getElementById('relaxPhase');
+    if(ph === 'tight'){
+      badge.textContent = '绷紧'; badge.className = 'phasebadge tight';
+      rLeft = s.tight;
+    }else{
+      badge.textContent = '松开，体会松的感觉'; badge.className = 'phasebadge loose';
+      rLeft = s.loose;
+    }
+  }
+  function relaxTick(){
+    rLeft--;
+    document.getElementById('relaxTimer').textContent = Math.max(rLeft, 0);
+    if(rLeft <= 0){
+      if(rPhase === 'tight'){ setRelaxPhase('loose'); }
+      else{
+        rIdx++;
+        if(rIdx >= RELAX_STEPS.length){
+          clearTimers(); relaxReset();
+          document.getElementById('relaxIntroText').innerHTML = '做完了一整轮<br>慢慢起身，动动手指脚趾';
+          document.getElementById('relaxStart').textContent = '再做一轮';
+          return;
+        }
+        renderRelaxStep();
+      }
+    }
+    document.getElementById('relaxProgress').style.width =
+      (((rIdx + (rPhase==='loose'?0.5:0)) / RELAX_STEPS.length) * 100) + '%';
+  }
+  document.getElementById('relaxStart').addEventListener('click', function(){
+    document.getElementById('relaxIntro').hidden = true;
+    document.getElementById('relaxActive').hidden = false;
+    rIdx = 0; renderRelaxStep();
+    clearTimers(); every(relaxTick, 1000);
+  });
+  document.getElementById('relaxSkip').addEventListener('click', function(){
+    rIdx++;
+    if(rIdx >= RELAX_STEPS.length){ clearTimers(); relaxReset(); }
+    else renderRelaxStep();
+  });
+  document.getElementById('relaxQuit').addEventListener('click', function(){
+    clearTimers(); relaxReset();
+  });
+
+  /* ================= 情绪记录 ================= */
+  var LEVELS = {5:'舒畅',4:'平稳',3:'低落',2:'烦乱',1:'惊慌'};
+  var LEVEL_COLOR = {5:'#7FB99B',4:'#A9CFC0',3:'#C9CBB6',2:'#DBB48C',1:'#C97B6D'};
+  var moodLevel = null, moodTagSel = [];
+  function setMoodLevel(lv){
+    moodLevel = lv;
+    document.querySelectorAll('#moodBtns .mood').forEach(function(m){
+      m.setAttribute('aria-pressed', parseInt(m.dataset.level,10)===lv ? 'true':'false');
+    });
+  }
+  document.querySelectorAll('#moodBtns .mood').forEach(function(m){
+    m.addEventListener('click', function(){ setMoodLevel(parseInt(m.dataset.level,10)); });
+  });
+  document.querySelectorAll('#moodTags .chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      var t = c.dataset.tag;
+      var i = moodTagSel.indexOf(t);
+      if(i>=0){ moodTagSel.splice(i,1); c.setAttribute('aria-pressed','false'); }
+      else{ moodTagSel.push(t); c.setAttribute('aria-pressed','true'); }
+    });
+  });
+  document.getElementById('moodSave').addEventListener('click', function(){
+    if(!moodLevel){ document.getElementById('moodNote').placeholder='先选一个上面的状态，再保存'; return; }
+    var moods = LS.get('moods', []);
+    moods.push({
+      date: dayKey(new Date()), ts: Date.now(),
+      level: moodLevel, tags: moodTagSel.slice(),
+      note: document.getElementById('moodNote').value.trim()
+    });
+    LS.set('moods', moods);
+    moodLevel = null; moodTagSel = [];
+    document.querySelectorAll('#moodTags .chip').forEach(function(c){ c.setAttribute('aria-pressed','false'); });
+    document.getElementById('moodNote').value = '';
+    setMoodLevel(0);
+    renderMood(); refreshStats();
+    this.textContent = '已存下 ✓（可继续记录）';
+    var btn = this;
+    setTimeout(function(){ btn.textContent = '存下这条记录'; }, 2000);
+  });
+
+  function renderMood(){
+    var moods = LS.get('moods', []);
+    // 14 天柱状图（每天取最后一条）
+    var byDay = {};
+    moods.forEach(function(m){ byDay[m.date] = m; });
+    var chart = document.getElementById('moodChart');
+    chart.innerHTML = '';
+    for(var i=13;i>=0;i--){
+      var d = new Date(); d.setDate(d.getDate()-i);
+      var key = dayKey(d);
+      var m = byDay[key];
+      var bar = document.createElement('div');
+      bar.className = 'bar' + (m ? '' : ' empty');
+      if(m){
+        var b = document.createElement('i');
+        b.style.height = (m.level/5*100) + '%';
+        b.style.background = LEVEL_COLOR[m.level];
+        b.title = key + ' ' + LEVELS[m.level];
+        bar.appendChild(b);
+      }else{
+        var e = document.createElement('i'); bar.appendChild(e);
+      }
+      var em = document.createElement('em');
+      em.textContent = (d.getMonth()+1) + '/' + d.getDate();
+      bar.appendChild(em);
+      chart.appendChild(bar);
+    }
+    // 历史（最近 20 条）
+    var hist = document.getElementById('moodHistory');
+    if(!moods.length){
+      hist.innerHTML = '<div class="empty-tip">还没有记录。第一条就从今天开始。</div>';
+      return;
+    }
+    var html = '';
+    moods.slice(-20).reverse().forEach(function(m){
+      var t = new Date(m.ts);
+      var hh = String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+      html += '<div class="hitem"><span class="swatch" style="background:'+LEVEL_COLOR[m.level]+'"></span>'+
+        '<div class="txt"><b>'+LEVELS[m.level]+'</b>'+
+        (m.tags.length ? ' · '+m.tags.join(' / ') : '')+
+        (m.note ? '<br>'+m.note.replace(/</g,'&lt;') : '')+
+        '<small>'+m.date+' '+hh+'</small></div></div>';
+    });
+    hist.innerHTML = html;
+  }
+  renderMood();
+
+  /* ================= 夜间助眠 ================= */
+  var sleepMin = 5;
+  document.querySelectorAll('#sleepDur .chip').forEach(function(c){
+    c.addEventListener('click', function(){
+      document.querySelectorAll('#sleepDur .chip').forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+      c.setAttribute('aria-pressed','true');
+      sleepMin = parseInt(c.dataset.min,10);
+    });
+  });
+  var SLEEP_WHISPERS = [
+    '把今天的事留在门外。已经处理的部分，做得够多了。',
+    '吸气时，胸口轻轻抬起；呼气时，让整个身体往下沉。',
+    '不需要睡着，也不用努力。躺着，呼吸，就够了。',
+    '从脚趾开始，一节一节，把重量交给床垫。',
+    '呼气比吸气长。心率慢下来，睡意就会慢慢靠近。',
+    '念头飘走很正常。发现时，轻轻把它放回呼吸上。',
+    '夜还长，你有的是时间。什么都不用急。'
+  ];
+  document.getElementById('sleepStart').addEventListener('click', function(){
+    this.textContent = '进行中 · 点这里结束';
+    var self = this;
+    var wIdx = 0, whisper = document.getElementById('sleepWhisper');
+    whisper.textContent = SLEEP_WHISPERS[0];
+    every(function(){
+      wIdx = (wIdx+1) % SLEEP_WHISPERS.length;
+      whisper.style.opacity = .3;
+      setTimeout(function(){ whisper.textContent = SLEEP_WHISPERS[wIdx]; whisper.style.opacity = 1; }, 800);
+    }, 15000);
+    runBreath({
+      orb: document.getElementById('sleepOrb'),
+      label: document.getElementById('sleepLabel'),
+      count: document.getElementById('sleepCount'),
+      round: document.getElementById('sleepTitle'),
+      pattern: '478', minutes: sleepMin,
+      onTick: function(){},
+      onDone: function(){
+        document.getElementById('sleepCount').textContent = '时间到了。可以放下手机了，晚安。';
+        self.textContent = '开始助眠呼吸';
+      }
+    });
+  });
+
+})();
+</script>
+</body>
+</html>
